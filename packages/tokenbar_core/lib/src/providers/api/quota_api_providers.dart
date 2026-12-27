@@ -188,6 +188,19 @@ class ZaiProvider extends UsageProvider {
           extras: {...snap.extras, ...balance.extras},
         );
       }
+      final packages = await _fetchPackages(ctx, key);
+      if (packages != null) {
+        snap = UsageSnapshot(
+          accountId: snap.accountId,
+          providerId: snap.providerId,
+          fetchedAt: snap.fetchedAt,
+          plan: snap.plan,
+          source: snap.source,
+          windows: snap.windows,
+          credits: [...snap.credits, ...packages.credits],
+          extras: {...snap.extras, ...packages.extras},
+        );
+      }
     }
     if (noCodingPlan && snap.credits.isEmpty) {
       throw ProviderException('z.ai 额度接口错误: ${asString(root['msg'])}');
@@ -214,6 +227,125 @@ class ZaiProvider extends UsageProvider {
       return null;
     }
   }
+
+  /// Best-effort and CN-only: a failed package lookup must never break the quota.
+  Future<({List<Credits> credits, Map<String, String> extras})?> _fetchPackages(
+    FetchContext ctx,
+    String key,
+  ) async {
+    try {
+      final result = await sendRequest(
+        ctx,
+        displayName,
+        Uri.parse('https://open.bigmodel.cn/api/biz/tokenAccounts/list/my'),
+        headers: {'Authorization': 'Bearer $key'},
+        timeout: const Duration(seconds: 5),
+      );
+      if (result.statusCode != 200) return null;
+      final packages = parseZaiPackages(asMap(result.json));
+      if (packages.isEmpty) return null;
+      return (
+        credits: [
+          for (final p in packages)
+            Credits(
+              id: 'zai-pkg-${p.id}',
+              label: p.name,
+              used: p.total > 0 ? (p.total - p.remaining).clamp(0, p.total) : null,
+              limit: p.total > 0 ? p.total : null,
+              balance: p.total > 0 ? null : p.remaining,
+              unit: 'tokens',
+              resetsAt: p.expiresAt,
+            ),
+        ],
+        extras: {
+          for (final p in packages)
+            if (p.expiresAt != null) p.name: '到期 ${_zaiDate(p.expiresAt!)}',
+        },
+      );
+    } on ProviderException {
+      return null;
+    }
+  }
+}
+
+/// A BigModel CN gifted resource package (赠送资源包 / 体验包).
+class ZaiPackage {
+  const ZaiPackage({
+    required this.id,
+    required this.name,
+    required this.remaining,
+    required this.total,
+    this.expiresAt,
+    this.model,
+  });
+
+  final String id;
+  final String name;
+
+  /// Tokens still usable.
+  final double remaining;
+
+  /// Tokens the package was granted with.
+  final double total;
+  final DateTime? expiresAt;
+  final String? model;
+}
+
+/// Resource packages of a BigModel CN account (`tokenAccounts/list/my`). Only
+/// active bundles count: an expired or frozen package is not usable quota, so
+/// it never shows up as remaining tokens.
+List<ZaiPackage> parseZaiPackages(Map<String, Object?>? body) {
+  final rows = asList(body?['rows']) ?? const [];
+  final packages = <ZaiPackage>[];
+  for (final raw in rows.map(asMap).whereType<Map<String, Object?>>()) {
+    final status = (asString(raw['status']) ?? '').toUpperCase();
+    final display = (asString(raw['displayStatus']) ?? '').toUpperCase();
+    if (status.isNotEmpty && status != 'EFFECTIVE') continue;
+    if (display.isNotEmpty && display != 'ACTIVE') continue;
+    final id =
+        asString(raw['tokenNo']) ??
+        (raw['id'] is num ? (raw['id'] as num).toString() : asString(raw['id']));
+    if (id == null) continue;
+    final remaining = asDouble(raw['availableBalance']) ?? asDouble(raw['tokenBalance']) ?? 0;
+    final total = asDouble(raw['tokensMagnitude']) ?? 0;
+    packages.add(
+      ZaiPackage(
+        id: id,
+        name: asString(raw['resourcePackageName']) ?? asString(raw['suitableModel']) ?? '体验包',
+        remaining: remaining,
+        total: total,
+        expiresAt: _zaiExpiry(raw['expirationTime']),
+        model: asString(raw['suitableModel']),
+      ),
+    );
+  }
+  return packages;
+}
+
+/// The console reports expiry in Beijing time (UTC+8) without a zone marker.
+DateTime? _zaiExpiry(Object? value) {
+  if (value is String) {
+    final parsed = DateTime.tryParse(value.trim());
+    if (parsed == null) return null;
+    if (parsed.isUtc) return parsed;
+    return DateTime.utc(
+      parsed.year,
+      parsed.month,
+      parsed.day,
+      parsed.hour,
+      parsed.minute,
+      parsed.second,
+    ).subtract(const Duration(hours: 8));
+  }
+  return parseFlexibleDate(value);
+}
+
+/// `2027-01-21`, the console's own date format (Beijing calendar day).
+String _zaiDate(DateTime time) {
+  final beijing = time.toUtc().add(const Duration(hours: 8));
+  return '${beijing.year.toString().padLeft(4, '0')}-'
+      '${beijing.month.toString().padLeft(2, '0')}-'
+      '${beijing.day.toString().padLeft(2, '0')}';
 }
 
 /// The quota API's answer for a BigModel CN account that only has prepaid credit.

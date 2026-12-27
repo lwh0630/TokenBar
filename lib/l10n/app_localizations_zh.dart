@@ -215,6 +215,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unlimited => '无限';
 
   @override
+  String get tokenUnit => 'tokens';
+
+  @override
   String get creditsBalance => 'Credits 余额';
 
   @override

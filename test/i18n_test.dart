@@ -116,6 +116,24 @@ void main() {
       expect(creditsValue(en, unlimited), 'Unlimited');
     });
 
+    test('token credits are counts, not money', () {
+      const pkg = Credits(
+        id: 'zai-pkg-bundle_1161',
+        label: '体验包',
+        used: 2675660,
+        limit: 5000000,
+        unit: 'tokens',
+      );
+      expect(creditsValue(zh, pkg), '2,675,660 / 5,000,000 tokens');
+      expect(creditsValue(en, pkg), '2,675,660 / 5,000,000 tokens');
+      expect(
+        creditsValue(zh, const Credits(id: 'x', label: 'x', balance: 2324340, unit: 'tokens')),
+        '2,324,340 tokens',
+      );
+      expect(formatCount(1234567), '1,234,567');
+      expect(formatCount(999), '999');
+    });
+
     test('source labels', () {
       expect(sourceLabel(zh, 'remote'), '服务器');
       expect(sourceLabel(en, 'remote'), 'Server');

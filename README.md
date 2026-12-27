@@ -134,7 +134,7 @@ For **Gemini**, desktop users can reuse the Gemini CLI's Google login (read-only
 
 | Service | What you see |
 | --- | --- |
-| z.ai / Zhipu GLM | 5-hour and weekly quota, MCP quota (international and China sites) |
+| z.ai / Zhipu GLM | 5-hour and weekly quota, MCP quota (international and China sites), gifted resource packages (China site) |
 | Kimi Code | Weekly / 5-hour / monthly quota (China site by default, region selectable) |
 | MiniMax | Interval and weekly quota (China site by default, region selectable) |
 | v0 | Billing balance, API rate limits |

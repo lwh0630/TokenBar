@@ -164,6 +164,7 @@ Upgrading the Flutter version: change `FLUTTER_VERSION` and `FLUTTER_COMMIT` (th
 
 - MiMo has two sources: a `tp-` Token Plan key (`GET https://token-plan-{cn|sgp}.xiaomimimo.com/v1/platform/token_plan`, bearer, `region` field; quota only, no cookie, works on phones) and the platform Cookie (pasted, or read from the signed-in desktop browser, see "Browser cookie import"); a bare `tp-` value always selects the key path. Preserve balance when optional plan endpoints fail, suppress expired or incomplete plan windows, and disable redirects to sign-in pages.
 - Copilot uses a manually supplied GitHub OAuth token or `COPILOT_API_TOKEN`, not a short-lived Copilot service token. Keep premium, completion and chat quotas separate, ignore `has_quota: false` placeholders, and never infer a remaining allowance from `credits_used` alone or sum shared counters. Provider tests must use synthetic account data.
+- z.ai (BigModel CN) also exposes the gifted resource packages of the account: `GET https://open.bigmodel.cn/api/biz/tokenAccounts/list/my` with the same API key returns every package, and each effective one becomes its own credit row counted in tokens (not money) with its expiry date. The lookup is best-effort — it must never break the quota fetch — and an expired or frozen package is not usable quota, so it is not shown.
 
 ## Internationalization (i18n)
 

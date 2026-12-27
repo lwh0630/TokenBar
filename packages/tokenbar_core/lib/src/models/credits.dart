@@ -7,6 +7,7 @@ class Credits {
     this.used,
     this.limit,
     this.currency,
+    this.unit,
     this.unlimited = false,
     this.resetsAt,
   });
@@ -23,6 +24,10 @@ class Credits {
 
   /// ISO currency code, or null for provider-specific units (credits).
   final String? currency;
+
+  /// Unit of the figures when they are not money, e.g. `tokens`. A credit with
+  /// a unit is rendered as a plain count, never as an amount.
+  final String? unit;
   final bool unlimited;
   final DateTime? resetsAt;
 
@@ -40,6 +45,7 @@ class Credits {
     if (used != null) 'used': used,
     if (limit != null) 'limit': limit,
     if (currency != null) 'currency': currency,
+    if (unit != null) 'unit': unit,
     if (unlimited) 'unlimited': true,
     if (resetsAt != null) 'resetsAt': resetsAt!.toUtc().toIso8601String(),
   };
@@ -51,6 +57,7 @@ class Credits {
     used: (json['used'] as num?)?.toDouble(),
     limit: (json['limit'] as num?)?.toDouble(),
     currency: json['currency'] as String?,
+    unit: json['unit'] as String?,
     unlimited: json['unlimited'] as bool? ?? false,
     resetsAt: json['resetsAt'] == null ? null : DateTime.tryParse(json['resetsAt'] as String),
   );
