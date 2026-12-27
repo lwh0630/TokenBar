@@ -60,6 +60,7 @@
   "windowOpusWeekly": "Opus weekly",
   "windowSonnetWeekly": "Sonnet weekly",
   "unlimited": "Unlimited",
+  "tokenUnit": "tokens",
   "creditsBalance": "Credits balance",
   "creditsSpendLimit": "Monthly credits limit",
   "extraUsage": "Extra usage",

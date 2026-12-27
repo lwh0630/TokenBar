@@ -233,6 +233,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlimited => 'Unlimited';
 
   @override
+  String get tokenUnit => 'tokens';
+
+  @override
   String get creditsBalance => 'Credits balance';
 
   @override

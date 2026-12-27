@@ -449,7 +449,7 @@ void main() {
     expect(_credit(s, 'zai-balance').currency, 'CNY');
     expect(s.extras['累计消费'], contains('7.50'));
     expect(s.extras.containsKey('赠送金额'), isFalse);
-    expect(req.last.url.host, 'www.bigmodel.cn');
+    expect(req.any((r) => r.url.host == 'www.bigmodel.cn'), isTrue);
 
     // No plan and no balance: report the original error instead of an empty card.
     final (e, _) = await _run('zai', {'/quota/limit': noPlan});
@@ -460,6 +460,43 @@ void main() {
     final (cn, _) = await _run('zai', {'/quota/limit': _fixture('zai_quota_limit.json')});
     expect(cn.error, isNull);
     expect(cn.credits, isEmpty); // the balance request failed (404) and was ignored
+    final (global, req) = await _run(
+      'zai',
+      {'/quota/limit': _fixture('zai_quota_limit.json')},
+      options: {'region': 'global'},
+    );
+    expect(global.error, isNull);
+    expect(req.every((r) => r.url.host == 'api.z.ai'), isTrue);
+  });
+
+  test('zai resource packages show the remaining trial tokens', () async {
+    final (s, req) = await _run('zai', {
+      '/quota/limit': _fixture('zai_quota_limit.json'),
+      '/tokenAccounts/list/my': _fixture('zai_token_accounts.json'),
+    });
+    expect(s.error, isNull);
+    expect(req.any((r) => r.url.host == 'open.bigmodel.cn'), isTrue);
+
+    final pkg = _credit(s, 'zai-pkg-bundle_1161');
+    expect(pkg.label, '【实名认证】500万GLM-5.3-Flash体验包');
+    expect(pkg.unit, 'tokens');
+    expect(pkg.used, 5000000 - 2324340);
+    expect(pkg.limit, 5000000);
+    expect(pkg.usedPercent, closeTo(53.5, 0.1));
+    expect(pkg.resetsAt, DateTime.utc(2027, 1, 21, 13, 58, 55));
+    expect(s.extras['【实名认证】500万GLM-5.3-Flash体验包'], '到期 2027-01-21');
+    expect(_credit(s, 'zai-pkg-bundle_1156').used, 0);
+  });
+
+  test('zai resource packages are CN-only and never break the quota', () async {
+    final (cn, _) = await _run('zai', {
+      '/quota/limit': _fixture('zai_quota_limit.json'),
+      '/tokenAccounts/list/my': _fixture('zai_token_accounts.json'),
+    });
+    expect(cn.error, isNull);
+    expect(_credit(cn, 'zai-pkg-bundle_1161').limit, 5000000);
+
+    // The global site has no package list: the request must not be sent at all.
     final (global, req) = await _run(
       'zai',
       {'/quota/limit': _fixture('zai_quota_limit.json')},
