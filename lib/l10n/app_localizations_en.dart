@@ -566,6 +566,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trayDisplayAuto => 'Auto (most constrained)';
 
   @override
+  String get floatingWidget => 'Desktop floating widget';
+
+  @override
+  String get floatingWidgetHint =>
+      'A small handle at the screen edge: hover to see quota details, hold and drag it anywhere, and drop it near an edge to dock it again.';
+
+  @override
+  String get floatingHide => 'Hide floating widget';
+
+  @override
   String get sectionAbout => 'About';
 
   @override

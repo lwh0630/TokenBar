@@ -29,6 +29,8 @@ lib/                            Flutter app (provider + ChangeNotifier)
   ui/pages/                     dashboard / accounts (the editor is generated from ProviderField) / account_detail / settings
   ui/widgets/                   account_card, quota_ring, usage_bar, history_chart, stacked_bar_chart, provider_badge ...
   ui/tray_panel.dart            Small desktop tray panel
+  floating/                     Desktop floating widget (Windows): geometry + hover/drag/dock controller +
+                                view; floating_window_app.dart is the widget process's own entry point
   ui/format.dart                Formatting with AppLocalizations (countdowns, percentages, money, window labels)
   ui/chart_math.dart, history_series.dart   Pure functions for the charts (unit tested)
 packages/tokenbar_core/         Pure Dart: models, per-service fetching, sync client, tray icon rendering
@@ -202,6 +204,7 @@ Upgrading the Flutter version: change `FLUTTER_VERSION` and `FLUTTER_COMMIT` (th
 
 ## Pitfalls
 
+- Desktop floating widget (Windows): the widget is the same `token_bar.exe` started as `token_bar.exe --floating-widget --floating-port=<port>` (a separate process with a single Flutter engine). It connects to a loopback socket the main process listens on: one JSON line (`FloatingPayload.encode`) per state change, one action line back (`refresh`, `openMain`, `hideWidget`, `place:<code>`, `bye`); `off` makes the widget close itself. `windows/runner/flutter_window.cpp` (`SetUpFloatingWindow`) turns its window into a borderless `WS_POPUP` + `WS_EX_NOACTIVATE` tool window and serves the `tokenbar/floating_window` channel (`show`, `hide`, `close`, `alwaysOnTop`, `setBounds` in logical coordinates); it must never be activated, so hovering never takes focus. The hover/drag/dock logic lives in `FloatingController` and is tested without a window (it polls the cursor through "screen_retriever" instead of relying on Flutter mouse-enter events, and measures drag travel from the cursor's screen position). Do **not** go back to `desktop_multi_window`: a second Flutter engine inside the same process (and the plugin's own sub-window path) crashed intermittently with an access violation in `flutter_windows.dll` on this Flutter version (3.50.x), and its sub-window window has a ~50 px minimum width that clips a 20 px handle.
 - Linux CI and release builds use Ubuntu 24.04 to match the ARM64 baseline: `tray_manager` 0.5.x fails its `-Werror` build on Ubuntu 26.04 because `app_indicator_new` is deprecated there.
 - The web build must not import `dart:io` / sqlite: always go through the conditional import in `platform/platform.dart` for local access.
 - Android also has `dart:io`; to decide "can local logins be read" use `canUseLocalLogins` (= desktop platforms), not `localAccessSupported`.

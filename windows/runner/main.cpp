@@ -2,6 +2,10 @@
 #include <flutter/flutter_view_controller.h>
 #include <windows.h>
 
+#include <algorithm>
+#include <string>
+#include <vector>
+
 #include "flutter_window.h"
 #include "utils.h"
 
@@ -41,14 +45,25 @@ void ActivateRunningInstance() {
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  std::vector<std::string> command_line_arguments = GetCommandLineArguments();
+  // The desktop floating widget is the same executable started with
+  // --floating-widget by the running TokenBar (see lib/floating): a separate
+  // process with its own single Flutter engine. It is not a second TokenBar:
+  // it skips the single-instance check and runs nothing but the widget.
+  const bool floating_widget =
+      std::find(command_line_arguments.begin(), command_line_arguments.end(),
+                "--floating-widget") != command_line_arguments.end();
+
   // Only one TokenBar at a time: a second launch just wakes the first one.
-  HANDLE single_instance_mutex =
-      ::CreateMutexW(nullptr, TRUE, kSingleInstanceMutex);
-  if (single_instance_mutex != nullptr &&
-      ::GetLastError() == ERROR_ALREADY_EXISTS) {
-    ActivateRunningInstance();
-    ::CloseHandle(single_instance_mutex);
-    return EXIT_SUCCESS;
+  HANDLE single_instance_mutex = nullptr;
+  if (!floating_widget) {
+    single_instance_mutex = ::CreateMutexW(nullptr, TRUE, kSingleInstanceMutex);
+    if (single_instance_mutex != nullptr &&
+        ::GetLastError() == ERROR_ALREADY_EXISTS) {
+      ActivateRunningInstance();
+      ::CloseHandle(single_instance_mutex);
+      return EXIT_SUCCESS;
+    }
   }
 
   // Attach to console when present (e.g., 'flutter run') or create a
@@ -63,12 +78,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
-  std::vector<std::string> command_line_arguments =
-      GetCommandLineArguments();
-
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project);
+  FlutterWindow window(project, floating_widget);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 720);
   if (!window.Create(L"TokenBar", origin, size)) {

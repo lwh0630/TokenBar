@@ -538,6 +538,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get trayDisplayAuto => '自动（最紧张的账户）';
 
   @override
+  String get floatingWidget => '桌面悬浮窗';
+
+  @override
+  String get floatingWidgetHint => '在屏幕边缘显示一个小把手：鼠标悬停展开额度详情，按住可拖到桌面任意位置，松手时靠近屏幕边缘会自动吸附收起。';
+
+  @override
+  String get floatingHide => '隐藏悬浮窗';
+
+  @override
   String get sectionAbout => '关于';
 
   @override

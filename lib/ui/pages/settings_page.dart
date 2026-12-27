@@ -151,6 +151,13 @@ class SettingsPage extends StatelessWidget {
                         value: s.minimizeToTray,
                         onChanged: (v) => update(s.copyWith(minimizeToTray: v)),
                       ),
+                      if (defaultTargetPlatform == TargetPlatform.windows)
+                        SwitchListTile(
+                          title: Text(l.floatingWidget),
+                          subtitle: Text(l.floatingWidgetHint),
+                          value: s.floatingWidgetEnabled,
+                          onChanged: (v) => update(s.copyWith(floatingWidgetEnabled: v)),
+                        ),
                       if (defaultTargetPlatform == TargetPlatform.macOS)
                         SwitchListTile(
                           title: Text(l.hideDockIcon),

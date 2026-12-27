@@ -10,6 +10,8 @@ import 'app/design/glass.dart' show GlassResizeTracker;
 import 'app/semantics_guard.dart';
 import 'app/theme.dart';
 import 'demo/demo_data.dart';
+import 'floating/floating_channel.dart';
+import 'floating/floating_window_app.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/app_localizations.dart';
 import 'services/desktop.dart';
@@ -26,6 +28,13 @@ import 'ui/window_chrome.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // The desktop floating widget is this executable started with
+  // --floating-widget (see lib/floating): it runs nothing but the widget.
+  if (args.contains(floatingWidgetFlag)) {
+    await runFloatingWindow(args);
+    return;
+  }
 
   final demoData = kDemoMode ? DemoData(DateTime.now()) : null;
   final persistence = demoData == null ? await Persistence.open() : await Persistence.openDemo();
@@ -46,9 +55,7 @@ Future<void> main(List<String> args) async {
     historyStore: demoData == null
         ? await HistoryStore.open()
         : HistoryStore.demo(demoData.history),
-    usageStatsStore: demoData == null
-        ? await UsageStatsStore.open()
-        : UsageStatsStore.inMemory(),
+    usageStatsStore: demoData == null ? await UsageStatsStore.open() : UsageStatsStore.inMemory(),
     desktop: desktop,
     notifier: notifier,
     homeWidget: homeWidget,
@@ -62,6 +69,11 @@ Future<void> main(List<String> args) async {
     trayAccountId: settings.trayAccountId,
     onSelectTrayAccount: (id) =>
         controller.updateSettings(controller.settings.copyWith(trayAccountId: id)),
+    floatingWidgetEnabled: demoData == null && settings.floatingWidgetEnabled,
+    onFloatingPlaceChanged: (place) =>
+        controller.updateSettings(controller.settings.copyWith(floatingDock: place)),
+    onFloatingHideRequested: () =>
+        controller.updateSettings(controller.settings.copyWith(floatingWidgetEnabled: false)),
   );
   await notifier.init(l10n);
   await homeWidget.init();
@@ -85,6 +97,7 @@ Future<void> main(List<String> args) async {
     ),
   );
   unawaited(updates.init());
+  unawaited(controller.startFloatingWidget());
   if (controller.settings.notificationsEnabled) unawaited(notifier.requestPermission());
   // `token_bar.exe --panel` opens straight into the tray panel (handy for testing).
   if (args.contains('--panel') || const bool.fromEnvironment('TOKENBAR_PANEL')) {

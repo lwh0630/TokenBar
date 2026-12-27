@@ -66,6 +66,8 @@ class AppSettings {
     this.minimizeToTray = true,
     this.hideDockIcon = false,
     this.trayAccountId = '',
+    this.floatingWidgetEnabled = true,
+    this.floatingDock = '',
     this.autoCheckUpdates = true,
     this.skippedVersion = '',
     this.background = BackgroundStyle.aurora,
@@ -103,6 +105,12 @@ class AppSettings {
 
   /// Account the tray icon / menu-bar title follows; empty = the most constrained one.
   final String trayAccountId;
+
+  /// Windows: show the desktop floating widget (an edge handle that expands on hover).
+  final bool floatingWidgetEnabled;
+
+  /// Where the floating widget rests (see FloatingPlace.encode); empty = the default edge.
+  final String floatingDock;
   final bool autoCheckUpdates;
 
   /// Release tag the user chose not to be reminded about.
@@ -137,6 +145,8 @@ class AppSettings {
     bool? minimizeToTray,
     bool? hideDockIcon,
     String? trayAccountId,
+    bool? floatingWidgetEnabled,
+    String? floatingDock,
     bool? autoCheckUpdates,
     String? skippedVersion,
     BackgroundStyle? background,
@@ -160,6 +170,8 @@ class AppSettings {
     minimizeToTray: minimizeToTray ?? this.minimizeToTray,
     hideDockIcon: hideDockIcon ?? this.hideDockIcon,
     trayAccountId: trayAccountId ?? this.trayAccountId,
+    floatingWidgetEnabled: floatingWidgetEnabled ?? this.floatingWidgetEnabled,
+    floatingDock: floatingDock ?? this.floatingDock,
     autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
     skippedVersion: skippedVersion ?? this.skippedVersion,
     background: background ?? this.background,
@@ -185,6 +197,8 @@ class AppSettings {
     'minimizeToTray': minimizeToTray,
     'hideDockIcon': hideDockIcon,
     'trayAccountId': trayAccountId,
+    'floatingWidgetEnabled': floatingWidgetEnabled,
+    'floatingDock': floatingDock,
     'autoCheckUpdates': autoCheckUpdates,
     'skippedVersion': skippedVersion,
     'background': background.name,
@@ -223,6 +237,8 @@ class AppSettings {
       minimizeToTray: pick<bool>('minimizeToTray', d.minimizeToTray),
       hideDockIcon: pick<bool>('hideDockIcon', d.hideDockIcon),
       trayAccountId: pick<String>('trayAccountId', d.trayAccountId),
+      floatingWidgetEnabled: pick<bool>('floatingWidgetEnabled', d.floatingWidgetEnabled),
+      floatingDock: pick<String>('floatingDock', d.floatingDock),
       autoCheckUpdates: pick<bool>('autoCheckUpdates', d.autoCheckUpdates),
       skippedVersion: pick<String>('skippedVersion', d.skippedVersion),
       background: BackgroundStyle.values.firstWhere(

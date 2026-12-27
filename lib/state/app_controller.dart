@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:tokenbar_core/tokenbar_core.dart';
 
 import '../demo/demo_data.dart';
+import '../floating/floating_state.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/app_localizations.dart';
 import '../services/desktop.dart';
@@ -184,6 +185,7 @@ class AppController extends ChangeNotifier {
     order.insert(order.indexOf(anchorId) + (after ? 1 : 0), id);
     _trayAccountOrder = order;
     notifyListeners();
+    _pushFloating();
     await persistence.saveTrayAccountOrder(order);
   }
 
@@ -249,6 +251,7 @@ class AppController extends ChangeNotifier {
       final shown = snapshots;
       unawaited(desktop.update(shown, l10n));
       unawaited(homeWidget.publish(shown, l10n));
+      _pushFloating();
       if (_refreshQueued) {
         _refreshQueued = false;
         unawaited(refresh());
@@ -541,6 +544,7 @@ class AppController extends ChangeNotifier {
     await persistence.saveCachedSnapshots(_snapshots.values.toList());
     notifyListeners();
     unawaited(desktop.update(snapshots, l10n));
+    _pushFloating();
   }
 
   /// [newIndex] is already adjusted for the removed item (onReorderItem).
@@ -551,6 +555,32 @@ class AppController extends ChangeNotifier {
     accounts = list;
     await persistence.saveAccounts(accounts);
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- floating widget
+
+  FloatingPayload _floatingPayload() => FloatingPayload(
+    snapshots: traySnapshots,
+    language: settings.language,
+    themeMode: settings.themeMode,
+    background: settings.background,
+    backgroundDim: settings.backgroundDim,
+    updatedAt: lastRefresh,
+    place: settings.floatingDock,
+  );
+
+  /// Mirrors the current state to the desktop floating widget (if enabled).
+  void _pushFloating() {
+    if (demo) return;
+    unawaited(desktop.updateFloatingState(_floatingPayload()));
+  }
+
+  /// Starts the floating widget process (if enabled) once the app is up and
+  /// running: after the main window has had time to show its first frames.
+  Future<void> startFloatingWidget() async {
+    if (demo) return;
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    _pushFloating();
   }
 
   // ---------------------------------------------------------------- settings
@@ -576,6 +606,14 @@ class AppController extends ChangeNotifier {
     }
     if (prev.launchAtStartup != next.launchAtStartup) {
       await desktop.setLaunchAtStartup(next.launchAtStartup);
+    }
+    if (prev.floatingWidgetEnabled != next.floatingWidgetEnabled) {
+      await desktop.setFloatingWidgetEnabled(next.floatingWidgetEnabled);
+    } else if (prev.themeMode != next.themeMode ||
+        prev.background != next.background ||
+        prev.backgroundDim != next.backgroundDim ||
+        prev.language != next.language) {
+      _pushFloating();
     }
     final dataSourceChanged =
         prev.syncMode != next.syncMode ||

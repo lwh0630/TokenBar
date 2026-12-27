@@ -1017,6 +1017,24 @@ abstract class AppLocalizations {
   /// **'自动（最紧张的账户）'**
   String get trayDisplayAuto;
 
+  /// No description provided for @floatingWidget.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面悬浮窗'**
+  String get floatingWidget;
+
+  /// No description provided for @floatingWidgetHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在屏幕边缘显示一个小把手：鼠标悬停展开额度详情，按住可拖到桌面任意位置，松手时靠近屏幕边缘会自动吸附收起。'**
+  String get floatingWidgetHint;
+
+  /// No description provided for @floatingHide.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏悬浮窗'**
+  String get floatingHide;
+
   /// No description provided for @sectionAbout.
   ///
   /// In zh, this message translates to:

@@ -15,6 +15,8 @@ import 'package:tokenbar_core/tokenbar_core.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../floating/floating_channel.dart';
+import '../floating/floating_state.dart';
 import '../l10n/app_localizations.dart';
 import '../ui/format.dart';
 import '../ui/tray_panel.dart';
@@ -181,6 +183,9 @@ class DesktopIntegration with TrayListener, WindowListener {
     void Function(String accountId)? onSelectTrayAccount,
     String trayAccountId = '',
     bool hideDockIcon = false,
+    bool floatingWidgetEnabled = false,
+    void Function(String place)? onFloatingPlaceChanged,
+    void Function()? onFloatingHideRequested,
   }) async {
     if (!supported) return;
     _onRefresh = onRefresh;
@@ -189,6 +194,9 @@ class DesktopIntegration with TrayListener, WindowListener {
     _l10n = l10n;
     _minimizeToTray = minimizeToTray;
     _hideDockIcon = Platform.isMacOS && hideDockIcon;
+    _floatingWanted = floatingWidgetEnabled && _floatingAvailable;
+    _onFloatingPlaceChanged = onFloatingPlaceChanged;
+    _onFloatingHideRequested = onFloatingHideRequested;
 
     // A second launch (Windows) or a Dock-icon reopen (macOS) asks the running
     // instance to come forward; the native side calls this channel.
@@ -430,6 +438,164 @@ class DesktopIntegration with TrayListener, WindowListener {
     }
   }
 
+  // ----------------------------------------------------------- floating widget
+
+  /// The floating widget is a Windows feature: the same executable, started
+  /// as `token_bar.exe --floating-widget --floating-port=<port>`, runs a
+  /// single-engine process whose window is a borderless, never-activated
+  /// popup. It talks to this process over a loopback socket: state is sent as
+  /// one JSON line per update, actions come back as one line each.
+  bool get _floatingAvailable => Platform.isWindows;
+
+  bool _floatingWanted = false;
+  bool _floatingSpawned = false;
+  bool _floatingQuitting = false;
+  ServerSocket? _floatingServer;
+  Socket? _floatingSocket;
+  String? _floatingPayload;
+  void Function(String place)? _onFloatingPlaceChanged;
+  void Function()? _onFloatingHideRequested;
+
+  Future<bool> _ensureFloatingServer() async {
+    if (_floatingServer != null) return true;
+    try {
+      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      _floatingServer = server;
+      server.listen(
+        _onFloatingConnection,
+        onError: (Object e) {
+          debugPrint('floating server error: $e');
+        },
+      );
+      return true;
+    } catch (e) {
+      debugPrint('floating server bind failed: $e');
+      return false;
+    }
+  }
+
+  void _onFloatingConnection(Socket socket) {
+    // Only the widget process we started talks to this port; a newer
+    // connection replaces an old one.
+    _floatingSocket?.destroy();
+    _floatingSocket = socket;
+    var buffer = '';
+    socket.listen(
+      (data) {
+        buffer += utf8.decode(data, allowMalformed: true);
+        while (true) {
+          final nl = buffer.indexOf('\n');
+          if (nl < 0) break;
+          final line = buffer.substring(0, nl).trim();
+          buffer = buffer.substring(nl + 1);
+          if (line.isNotEmpty) _onFloatingAction(line);
+        }
+      },
+      onDone: () {
+        if (identical(_floatingSocket, socket)) {
+          _floatingSocket = null;
+          _floatingSpawned = false;
+        }
+      },
+      onError: (Object _) {
+        if (identical(_floatingSocket, socket)) {
+          _floatingSocket = null;
+          _floatingSpawned = false;
+        }
+      },
+      cancelOnError: true,
+    );
+    _pushFloatingLine();
+  }
+
+  /// One line from the widget process: an action (and its argument).
+  void _onFloatingAction(String line) {
+    final colon = line.indexOf(':');
+    final method = colon < 0 ? line : line.substring(0, colon);
+    final argument = colon < 0 ? '' : line.substring(colon + 1);
+    switch (method) {
+      case 'place':
+        if (argument.isNotEmpty) _onFloatingPlaceChanged?.call(argument);
+      case 'refresh':
+        _onRefresh?.call();
+      case 'openMain':
+        unawaited(showMainWindow());
+      case 'hideWidget':
+        _onFloatingHideRequested?.call();
+      case 'bye':
+        _floatingSocket = null;
+        _floatingSpawned = false;
+    }
+  }
+
+  void _pushFloatingLine() {
+    final socket = _floatingSocket;
+    if (socket == null) return;
+    // "off" tells the widget to close itself (switched off in the settings).
+    final line = _floatingWanted ? (_floatingPayload ?? '') : 'off';
+    if (line.isEmpty) return;
+    try {
+      socket.writeln(line);
+    } catch (e) {
+      debugPrint('floating state send failed: $e');
+    }
+  }
+
+  /// Stores the state the widget shows; starts the widget process on first use.
+  Future<void> updateFloatingState(FloatingPayload payload) async {
+    _floatingPayload = payload.encode();
+    if (!_floatingWanted || !_floatingAvailable) return;
+    await _ensureFloatingWidget();
+    _pushFloatingLine();
+  }
+
+  /// Settings switch: show the floating widget, or let it close itself.
+  Future<void> setFloatingWidgetEnabled(bool enabled) async {
+    if (!_floatingAvailable) return;
+    _floatingWanted = enabled;
+    if (enabled) {
+      await _ensureFloatingWidget();
+      _pushFloatingLine();
+    } else {
+      _pushFloatingLine();
+    }
+  }
+
+  Future<void> _ensureFloatingWidget() async {
+    if (_floatingSpawned || _floatingQuitting) return;
+    if (!await _ensureFloatingServer()) return;
+    _floatingSpawned = true;
+    try {
+      // Detached process (no stdout/stderr pipes to drain): the widget reports
+      // back over its socket, and its lifetime follows this process: it closes
+      // itself when the socket goes away.
+      await Process.start(Platform.resolvedExecutable, <String>[
+        floatingWidgetFlag,
+        '$floatingPortFlag${_floatingServer!.port}',
+      ], mode: ProcessStartMode.detached);
+    } catch (e) {
+      _floatingSpawned = false;
+      debugPrint('floating widget start failed: $e');
+    }
+  }
+
+  /// Stops the floating widget process (called when TokenBar quits).
+  Future<void> _stopFloatingWidget() async {
+    _floatingQuitting = true;
+    _floatingWanted = false;
+    try {
+      _pushFloatingLine();
+    } catch (_) {}
+    try {
+      _floatingSocket?.destroy();
+    } catch (_) {}
+    _floatingSocket = null;
+    try {
+      await _floatingServer?.close();
+    } catch (_) {}
+    _floatingServer = null;
+  }
+
   Future<void> showWindow() async {
     if (!supported) return;
     await showMainWindow();
@@ -623,6 +789,11 @@ class DesktopIntegration with TrayListener, WindowListener {
       } catch (e) {
         debugPrint('tray destroy failed: $e');
       }
+    }
+    try {
+      await _stopFloatingWidget().timeout(limit);
+    } catch (e) {
+      debugPrint('floating widget stop failed: $e');
     }
     try {
       await windowManager.setPreventClose(false).timeout(limit);
