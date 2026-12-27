@@ -233,6 +233,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unlimited => 'Unlimited';
 
   @override
+  String get tokenUnit => 'tokens';
+
+  @override
   String get creditsBalance => 'Credits balance';
 
   @override
@@ -1022,4 +1025,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String widgetUpdatedAt(String time) {
     return 'Updated $time';
   }
+
+  @override
+  String get usageStatsTitle => 'Usage stats';
+
+  @override
+  String get usageToday => 'Today';
+
+  @override
+  String get usageWeek => 'This week';
+
+  @override
+  String get usageTotal => 'All time';
+
+  @override
+  String get usageCountUnit => 'count';
+
+  @override
+  String usageSince(String date) {
+    return 'Since $date';
+  }
+
+  @override
+  String get usageTrackingNote =>
+      'Counted since the first local snapshot; earlier usage is unknowable';
+
+  @override
+  String get usageNoTokenStats =>
+      'No token usage stats (no absolute counters or per-model data available)';
+
+  @override
+  String get labelInterval => 'Interval';
 }

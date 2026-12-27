@@ -215,6 +215,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get unlimited => '无限';
 
   @override
+  String get tokenUnit => 'tokens';
+
+  @override
   String get creditsBalance => 'Credits 余额';
 
   @override
@@ -976,4 +979,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String widgetUpdatedAt(String time) {
     return '$time 更新';
   }
+
+  @override
+  String get usageStatsTitle => '用量统计';
+
+  @override
+  String get usageToday => '今日';
+
+  @override
+  String get usageWeek => '本周';
+
+  @override
+  String get usageTotal => '累计';
+
+  @override
+  String get usageCountUnit => '计数';
+
+  @override
+  String usageSince(String date) {
+    return '自 $date 起';
+  }
+
+  @override
+  String get usageTrackingNote => '自本地首次快照起累计，更早的用量无法获取';
+
+  @override
+  String get usageNoTokenStats => '无 token 用量统计（未获取到绝对计数或分模型数据）';
+
+  @override
+  String get labelInterval => '区间';
 }

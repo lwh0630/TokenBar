@@ -1,6 +1,7 @@
 import '../../models/account.dart';
 import '../../models/rate_window.dart';
 import '../../models/usage_snapshot.dart';
+import '../../models/usage_stats.dart';
 import '../../util/json_utils.dart';
 import '../common.dart';
 import '../fields.dart';
@@ -229,10 +230,34 @@ UsageSnapshot parseMiniMaxRemains(UsageSnapshot base, Map<String, Object?> root,
   }
 
   final windows = <RateWindow>[];
+  final counters = <UsageCounter>[];
   for (final (i, m) in items.indexed) {
     final name = asString(m['model_name']) ?? 'model$i';
     final suffix = i == 0 ? '' : '-$name';
     final tag = i == 0 ? '' : ' · $name';
+    // Absolute usage counters for the local usage-statistics history. The API's
+    // `usage_count` is the count still remaining in the window (the same reading
+    // the quota percentages are derived from); a window reset refills it, which
+    // `usageDelta` treats as "not usage", and newer M-plan responses zero both
+    // counts out (only percentages remain) — those lanes are then not recorded
+    // at all, so nothing is invented. The unit is the API's own count and is
+    // deliberately left null: it is not documented as tokens or requests.
+    for (final (prefix, windowLabel, laneSuffix) in const [
+      ('interval', '区间', 'interval'),
+      ('weekly', '每周', 'weekly'),
+    ]) {
+      final total = asDouble(m['current_${prefix}_total_count']) ?? 0;
+      final remaining = asDouble(m['current_${prefix}_usage_count']);
+      if (remaining == null || (total <= 0 && remaining <= 0)) continue;
+      counters.add(
+        UsageCounter(
+          key: 'minimax-usage-$name-$laneSuffix',
+          label: '$windowLabel · $name',
+          kind: UsageCounterKind.remaining,
+          value: remaining,
+        ),
+      );
+    }
     final interval = lane(
       m,
       'interval',
@@ -262,6 +287,7 @@ UsageSnapshot parseMiniMaxRemains(UsageSnapshot base, Map<String, Object?> root,
     plan: plan,
     source: 'api-key',
     windows: windows,
+    usageCounters: counters,
   );
 }
 

@@ -6,6 +6,7 @@ export 'src/models/credits.dart';
 export 'src/models/model_usage.dart';
 export 'src/models/rate_window.dart';
 export 'src/models/usage_point.dart';
+export 'src/models/usage_stats.dart';
 export 'src/models/usage_snapshot.dart';
 export 'src/platform/browser_cookies.dart' show BrowserCookieEnvironment;
 export 'src/platform/platform.dart' show JsonRpcNotification, JsonRpcSession, localAccessSupported;
@@ -13,7 +14,9 @@ export 'src/providers/claude/claude_credentials.dart'
     show ClaudeCredentials, resolveClaudeConfigDir;
 export 'src/providers/api/account_api_providers.dart'
     show parseCosmicAllowance, ibmBobAuthorization, ibmBobRegionalBase;
-export 'src/providers/api/coding_plan_providers.dart' show sumDecimalStrings;
+export 'src/providers/api/coding_plan_providers.dart' show parseMiniMaxRemains, sumDecimalStrings;
+export 'src/providers/api/quota_api_providers.dart'
+    show ZaiPackage, parseZaiPackages, parseZaiBalance, isZaiNoCodingPlan;
 export 'src/providers/claude/claude_provider.dart';
 export 'src/providers/claude/claude_usage_parser.dart';
 export 'src/providers/codex/codex_app_server.dart';

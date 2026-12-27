@@ -33,6 +33,7 @@ String _coreLabel(AppLocalizations l, String text) {
     'Daily' || '每日' => l.labelDaily,
     'Today' || '今日' => l.labelToday,
     'This month' || '本月' => l.labelThisMonth,
+    'Interval' || '区间' => l.labelInterval,
     '额度' => l.labelQuota,
     _ => null,
   };
@@ -44,11 +45,15 @@ String _coreLabel(AppLocalizations l, String text) {
       .replaceAll('每月', l.labelMonthly)
       .replaceAll('Daily', l.labelDaily)
       .replaceAll('每日', l.labelDaily)
+      .replaceAll('区间', l.labelInterval)
       .replaceAll('5 小时', l.labelFiveHour);
   out = out.replaceAllMapped(RegExp(r'(\d+)-hour'), (m) => l.labelHours(int.parse(m[1]!)));
   out = out.replaceAllMapped(RegExp(r'(\d+)-day'), (m) => l.labelDays(int.parse(m[1]!)));
   return out;
 }
+
+/// Usage-statistics lane labels (Chinese in core) translated like window labels.
+String usageLaneLabel(AppLocalizations l, String text) => _coreLabel(l, text);
 
 String creditsLabel(AppLocalizations l, Credits c) => switch (c.id) {
   'codex-credits' => l.creditsBalance,
@@ -143,6 +148,14 @@ String sourceTypeLabel(AppLocalizations l, String providerId, SourceType type) {
 
 String creditsValue(AppLocalizations l, Credits c) {
   if (c.unlimited) return l.unlimited;
+  if (c.unit != null) {
+    final count = c.used != null && c.limit != null
+        ? '${formatCount(c.used!)} / ${formatCount(c.limit!)}'
+        : c.balance != null
+        ? formatCount(c.balance!)
+        : null;
+    return count == null ? '—' : '$count ${l.tokenUnit}';
+  }
   if (c.used != null && c.limit != null) {
     return '${formatMoney(c.used!, c.currency)} / ${formatMoney(c.limit!, c.currency)}';
   }
@@ -151,4 +164,16 @@ String creditsValue(AppLocalizations l, Credits c) {
   }
   if (c.used != null) return formatMoney(c.used!, c.currency);
   return '—';
+}
+
+/// A plain count with thousand separators: `2,324,340`.
+String formatCount(double value) {
+  final rounded = value.round();
+  final digits = rounded.abs().toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  return rounded < 0 ? '-$buffer' : '$buffer';
 }

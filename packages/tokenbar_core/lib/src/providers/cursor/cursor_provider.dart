@@ -125,6 +125,9 @@ class CursorProvider extends UsageProvider {
   /// with the local Cursor login and with a pasted cookie. Never throws: any failure,
   /// expired login or unreconcilable page set yields null.
   @override
+  bool get hasModelUsage => true;
+
+  @override
   Future<ModelUsageSeries?> fetchModelUsage(
     AccountConfig account,
     FetchContext ctx, {

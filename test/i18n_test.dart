@@ -116,6 +116,46 @@ void main() {
       expect(creditsValue(en, unlimited), 'Unlimited');
     });
 
+    test('token credits are counts, not money', () {
+      const pkg = Credits(
+        id: 'zai-pkg-bundle_1161',
+        label: '体验包',
+        used: 2675660,
+        limit: 5000000,
+        unit: 'tokens',
+      );
+      expect(creditsValue(zh, pkg), '2,675,660 / 5,000,000 tokens');
+      expect(creditsValue(en, pkg), '2,675,660 / 5,000,000 tokens');
+      expect(
+        creditsValue(zh, const Credits(id: 'x', label: 'x', balance: 2324340, unit: 'tokens')),
+        '2,324,340 tokens',
+      );
+      expect(formatCount(1234567), '1,234,567');
+      expect(formatCount(999), '999');
+    });
+
+    test('usage statistics labels', () {
+      expect(zh.usageStatsTitle, '用量统计');
+      expect(en.usageStatsTitle, 'Usage stats');
+      expect(zh.usageToday, '今日');
+      expect(en.usageToday, 'Today');
+      expect(zh.usageWeek, '本周');
+      expect(en.usageWeek, 'This week');
+      expect(zh.usageTotal, '累计');
+      expect(en.usageTotal, 'All time');
+      expect(zh.usageCountUnit, '计数');
+      expect(en.usageCountUnit, 'count');
+      expect(zh.usageSince('12-23'), '自 12-23 起');
+      expect(en.usageSince('12-23'), 'Since 12-23');
+      expect(zh.usageNoTokenStats, startsWith('无 token 用量统计'));
+      expect(en.usageNoTokenStats, startsWith('No token usage stats'));
+      // Usage lane labels translate through the window-label machinery.
+      expect(usageLaneLabel(en, '区间 · general'), 'Interval · general');
+      expect(usageLaneLabel(zh, '区间 · general'), '区间 · general');
+      expect(usageLaneLabel(en, '每周 · general'), 'Weekly · general');
+      expect(usageLaneLabel(en, '体验包'), '体验包');
+    });
+
     test('source labels', () {
       expect(sourceLabel(zh, 'remote'), '服务器');
       expect(sourceLabel(en, 'remote'), 'Server');
