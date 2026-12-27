@@ -66,6 +66,7 @@ English | [简体中文](README.zh-CN.md)
 | **Quota windows** | 5-hour, weekly, monthly and per-model windows, with percent left, reset countdown, local reset time and a pace marker ("ahead of / behind a linear pace", projected usage at reset). |
 | **Balances and spend** | Credit balances, spend and caps in the provider's own currency or credit unit. |
 | **Tray icon and panel** *(desktop)* | A two-bar tray icon driven by the tightest window, a click-to-open panel for all accounts, right-click menu. The same window doubles as the panel. |
+| **Floating desktop widget** *(Windows)* | A small handle docked to a screen edge: hover to see every account's quota, hold and drag it anywhere, drop it near an edge to dock it again. |
 | **Usage history** | Stacked bars per time slot (24 h / 7 d / 30 d), broken down by quota window or by cost item, with each item's share and total. |
 | **Notifications** | Low-quota alerts at thresholds you choose and an alert when a low quota resets. |
 | **Languages** | Simplified Chinese and English. Choose in **Settings → Language**; defaults to the system language. |
@@ -134,7 +135,7 @@ For **Gemini**, desktop users can reuse the Gemini CLI's Google login (read-only
 
 | Service | What you see |
 | --- | --- |
-| z.ai / Zhipu GLM | 5-hour and weekly quota, MCP quota (international and China sites) |
+| z.ai / Zhipu GLM | 5-hour and weekly quota, MCP quota (international and China sites), gifted resource packages (China site) |
 | Kimi Code | Weekly / 5-hour / monthly quota (China site by default, region selectable) |
 | MiniMax | Interval and weekly quota (China site by default, region selectable) |
 | v0 | Billing balance, API rate limits |
@@ -277,6 +278,8 @@ TokenBar uses the current user's manual HTTP proxy settings on Windows, macOS an
 Codex cards on the dashboard and the account detail page show the available reset credit count and the expiration of each credit returned by OpenAI. TokenBar reads the inventory in the background during quota refreshes. Select **Use** next to a credit and confirm the account to redeem it. The requests use the selected account's existing ChatGPT login and the [same reset credit routes as the Codex client](https://github.com/openai/codex/blob/1af47ac084303b7bab777394e8b704a21f8e73c1/codex-rs/backend-client/src/client/rate_limit_resets.rs).
 
 **Tray panel (desktop).** Click the tray icon to open it. It lists quota windows with reset countdowns and shows the sign-in email when the provider reports it. Drag the handle on a card to reorder the tray list. TokenBar saves the order on this device. The panel closes when it loses focus. **Open TokenBar** brings back the main window. Clicking the tray icon again steps through the states: panel → full window → hidden, so a quick double click opens the full window directly. On Windows 11 the panel has rounded corners. On macOS, Settings → Desktop → *Menu bar only* hides the Dock icon (⌘Q is then unavailable; quit from the tray menu).
+
+**Floating widget (Windows).** Settings → Desktop → *Desktop floating widget* shows a small handle at the right edge of the screen. Hover it to expand the details panel (each account's quota windows and balances, plus refresh, open and hide buttons); move the pointer away to collapse it again. Hold the handle (or the panel's title bar) and drag to move it anywhere on the desktop; dropping it near a screen edge docks it there in the collapsed state, and the position is remembered. The widget runs as a separate, borderless process that never takes keyboard focus.
 
 **Usage history.** On an account's page choose 24 hours, 7 days or 30 days. Each bar is the usage added in a time slot, stacked by item:
 

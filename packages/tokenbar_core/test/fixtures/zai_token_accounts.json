@@ -1,0 +1,29 @@
+{
+  "total": 2,
+  "rows": [
+    {
+      "id": 49979640,
+      "tokenNo": "bundle_1156",
+      "resourcePackageName": "【邀请有礼】2000万glm-5.3-flash",
+      "status": "EFFECTIVE",
+      "displayStatus": "ACTIVE",
+      "tokensMagnitude": 20000000,
+      "availableBalance": 20000000,
+      "expirationTime": "2027-01-27T12:45:09",
+      "suitableModel": "glm-5.3-flash"
+    },
+    {
+      "id": 49895677,
+      "tokenNo": "bundle_1161",
+      "resourcePackageName": "【实名认证】500万GLM-5.3-Flash体验包",
+      "status": "EFFECTIVE",
+      "displayStatus": "ACTIVE",
+      "tokensMagnitude": 5000000,
+      "availableBalance": 2324340,
+      "expirationTime": "2027-01-21T21:58:55",
+      "suitableModel": "glm-5.3-flash"
+    }
+  ],
+  "code": 200,
+  "msg": "查询成功"
+}

@@ -14,7 +14,9 @@
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  // |floating_widget| is the desktop floating widget process (token_bar.exe
+  // --floating-widget): a borderless, never-activated popup window.
+  explicit FlutterWindow(const flutter::DartProject& project, bool floating_widget = false);
   virtual ~FlutterWindow();
 
  protected:
@@ -28,8 +30,15 @@ class FlutterWindow : public Win32Window {
   // A second launch asked this (already running) instance to come forward.
   void HandleActivateRequest();
 
+  // Makes this window the desktop floating widget: borderless popup that never
+  // takes focus, plus the native window channel the widget engine drives it by.
+  void SetUpFloatingWindow(HWND hwnd);
+
   // The project to run.
   flutter::DartProject project_;
+
+  // This process runs only the desktop floating widget.
+  bool floating_widget_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;

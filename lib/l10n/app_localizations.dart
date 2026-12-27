@@ -76,19 +76,13 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+      <LocalizationsDelegate<dynamic>>[delegate, ...GlobalMaterialLocalizations.delegates];
 
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('zh')];
@@ -434,6 +428,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无限'**
   String get unlimited;
+
+  /// No description provided for @tokenUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'tokens'**
+  String get tokenUnit;
 
   /// No description provided for @creditsBalance.
   ///
@@ -1016,6 +1016,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'自动（最紧张的账户）'**
   String get trayDisplayAuto;
+
+  /// No description provided for @floatingWidget.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面悬浮窗'**
+  String get floatingWidget;
+
+  /// No description provided for @floatingWidgetHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在屏幕边缘显示一个小把手：鼠标悬停展开额度详情，按住可拖到桌面任意位置，松手时靠近屏幕边缘会自动吸附收起。'**
+  String get floatingWidgetHint;
+
+  /// No description provided for @floatingHide.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏悬浮窗'**
+  String get floatingHide;
 
   /// No description provided for @sectionAbout.
   ///
@@ -1802,6 +1820,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{time} 更新'**
   String widgetUpdatedAt(String time);
+
+  /// No description provided for @usageStatsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用量统计'**
+  String get usageStatsTitle;
+
+  /// No description provided for @usageToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日'**
+  String get usageToday;
+
+  /// No description provided for @usageWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周'**
+  String get usageWeek;
+
+  /// No description provided for @usageTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计'**
+  String get usageTotal;
+
+  /// No description provided for @usageCountUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'计数'**
+  String get usageCountUnit;
+
+  /// No description provided for @usageSince.
+  ///
+  /// In zh, this message translates to:
+  /// **'自 {date} 起'**
+  String usageSince(String date);
+
+  /// No description provided for @usageTrackingNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'自本地首次快照起累计，更早的用量无法获取'**
+  String get usageTrackingNote;
+
+  /// No description provided for @usageNoTokenStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'无 token 用量统计（未获取到绝对计数或分模型数据）'**
+  String get usageNoTokenStats;
+
+  /// No description provided for @labelInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'区间'**
+  String get labelInterval;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

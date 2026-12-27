@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:tokenbar_core/tokenbar_core.dart';
 
 import '../demo/demo_data.dart';
+import '../floating/floating_state.dart';
 import '../l10n/app_locale.dart';
 import '../l10n/app_localizations.dart';
 import '../services/desktop.dart';
@@ -15,6 +16,7 @@ import '../services/notifier.dart';
 import '../services/persistence.dart';
 import '../services/quota_alerts.dart';
 import '../services/system_proxy.dart';
+import '../services/usage_stats_store.dart';
 import 'codex_reset_credits_controller.dart';
 import 'settings.dart';
 
@@ -22,6 +24,7 @@ class AppController extends ChangeNotifier {
   AppController({
     required this.persistence,
     required this.historyStore,
+    UsageStatsStore? usageStatsStore,
     required this.desktop,
     required this.notifier,
     required this.homeWidget,
@@ -30,6 +33,7 @@ class AppController extends ChangeNotifier {
     this._codexResetService = const CodexResetService(createClient: createProviderClient),
   }) : _providerLookup = providerLookup ?? ProviderRegistry.instance.byId,
        _clock = clock ?? DateTime.now,
+       usageStatsStore = usageStatsStore ?? UsageStatsStore.inMemory(),
        _trayAccountOrder = persistence.loadTrayAccountOrder();
 
   /// Resolves a provider by id (injectable for tests).
@@ -39,6 +43,7 @@ class AppController extends ChangeNotifier {
 
   final Persistence persistence;
   final HistoryStore historyStore;
+  final UsageStatsStore usageStatsStore;
   final DesktopIntegration desktop;
   final Notifier notifier;
   final HomeWidgetBridge homeWidget;
@@ -68,6 +73,13 @@ class AppController extends ChangeNotifier {
   int _consecutiveFailures = 0;
   late QuotaAlertEngine _alerts;
   final _random = Random();
+  bool _disposed = false;
+
+  /// notifyListeners that tolerates a refresh finishing after [dispose]
+  /// (refreshes are unawaited; disposal must not turn that into an error).
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   /// Demo mode: fictional accounts and data, no network, no real storage.
   bool demo = false;
@@ -173,6 +185,7 @@ class AppController extends ChangeNotifier {
     order.insert(order.indexOf(anchorId) + (after ? 1 : 0), id);
     _trayAccountOrder = order;
     notifyListeners();
+    _pushFloating();
     await persistence.saveTrayAccountOrder(order);
   }
 
@@ -224,6 +237,7 @@ class AppController extends ChangeNotifier {
         syncError = null;
       }
       await historyStore.add(fresh.where((s) => isLocalAccount(s.accountId)));
+      await usageStatsStore.record(fresh.where((s) => isLocalAccount(s.accountId)));
       _evaluateAlerts(fresh);
       lastRefresh = DateTime.now();
       await persistence.saveCachedSnapshots(_snapshots.values.toList());
@@ -233,10 +247,11 @@ class AppController extends ChangeNotifier {
       refreshing = false;
       _consecutiveFailures = anySuccess ? 0 : _consecutiveFailures + 1;
       _scheduleNext();
-      notifyListeners();
+      _notify();
       final shown = snapshots;
       unawaited(desktop.update(shown, l10n));
       unawaited(homeWidget.publish(shown, l10n));
+      _pushFloating();
       if (_refreshQueued) {
         _refreshQueued = false;
         unawaited(refresh());
@@ -396,6 +411,13 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// 今日/本周/累计 usage from the locally stored counter readings (empty in
+  /// demo mode and for accounts whose provider reports no absolute counters).
+  UsageStatsReport usageReport(String accountId) {
+    if (demo) return const UsageStatsReport(lanes: []);
+    return usageStatsStore.report(accountId, _clock());
+  }
+
   static const _modelUsageTtl = Duration(minutes: 2);
   static const _modelUsageTimeout = Duration(minutes: 2);
   final Map<String, ({DateTime at, ModelUsageSeries series})> _modelUsageCache = {};
@@ -518,9 +540,11 @@ class AppController extends ChangeNotifier {
     await persistence.saveAccounts(accounts);
     await persistence.deleteAccountSecret(id);
     await historyStore.removeAccount(id);
+    await usageStatsStore.removeAccount(id);
     await persistence.saveCachedSnapshots(_snapshots.values.toList());
     notifyListeners();
     unawaited(desktop.update(snapshots, l10n));
+    _pushFloating();
   }
 
   /// [newIndex] is already adjusted for the removed item (onReorderItem).
@@ -531,6 +555,32 @@ class AppController extends ChangeNotifier {
     accounts = list;
     await persistence.saveAccounts(accounts);
     notifyListeners();
+  }
+
+  // ---------------------------------------------------------------- floating widget
+
+  FloatingPayload _floatingPayload() => FloatingPayload(
+    snapshots: traySnapshots,
+    language: settings.language,
+    themeMode: settings.themeMode,
+    background: settings.background,
+    backgroundDim: settings.backgroundDim,
+    updatedAt: lastRefresh,
+    place: settings.floatingDock,
+  );
+
+  /// Mirrors the current state to the desktop floating widget (if enabled).
+  void _pushFloating() {
+    if (demo) return;
+    unawaited(desktop.updateFloatingState(_floatingPayload()));
+  }
+
+  /// Starts the floating widget process (if enabled) once the app is up and
+  /// running: after the main window has had time to show its first frames.
+  Future<void> startFloatingWidget() async {
+    if (demo) return;
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    _pushFloating();
   }
 
   // ---------------------------------------------------------------- settings
@@ -556,6 +606,14 @@ class AppController extends ChangeNotifier {
     }
     if (prev.launchAtStartup != next.launchAtStartup) {
       await desktop.setLaunchAtStartup(next.launchAtStartup);
+    }
+    if (prev.floatingWidgetEnabled != next.floatingWidgetEnabled) {
+      await desktop.setFloatingWidgetEnabled(next.floatingWidgetEnabled);
+    } else if (prev.themeMode != next.themeMode ||
+        prev.background != next.background ||
+        prev.backgroundDim != next.backgroundDim ||
+        prev.language != next.language) {
+      _pushFloating();
     }
     final dataSourceChanged =
         prev.syncMode != next.syncMode ||
@@ -589,6 +647,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _refreshTimer?.cancel();
     _clockTimer?.cancel();
     for (final credits in _codexResetCredits.values) {

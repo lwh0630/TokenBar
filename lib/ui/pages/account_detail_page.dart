@@ -10,6 +10,7 @@ import '../widgets/codex_reset_credits_card.dart';
 import '../widgets/history_chart.dart';
 import '../widgets/provider_badge.dart';
 import '../widgets/quota_ring.dart';
+import '../widgets/usage_stats_card.dart';
 import '../widgets/window_row.dart';
 
 class AccountDetailPage extends StatefulWidget {
@@ -251,6 +252,8 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    UsageStatsCard(controller: c, snapshot: s, now: now),
                     const SizedBox(height: 14),
                     GlassCard(
                       child: Column(

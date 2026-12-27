@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:tokenbar_core/tokenbar_core.dart';
 
+import '../floating/floating_state.dart';
 import '../l10n/app_localizations.dart';
 import 'window_edge.dart';
 
@@ -47,6 +48,9 @@ class DesktopIntegration {
     void Function(String accountId)? onSelectTrayAccount,
     String trayAccountId = '',
     bool hideDockIcon = false,
+    bool floatingWidgetEnabled = false,
+    void Function(String place)? onFloatingPlaceChanged,
+    void Function()? onFloatingHideRequested,
   }) async {}
 
   Future<void> update(List<UsageSnapshot> snapshots, AppLocalizations l10n) async {}
@@ -58,6 +62,10 @@ class DesktopIntegration {
   Future<void> setHideDockIcon(bool value) async {}
 
   Future<void> setLaunchAtStartup(bool value) async {}
+
+  Future<void> updateFloatingState(FloatingPayload payload) async {}
+
+  Future<void> setFloatingWidgetEnabled(bool enabled) async {}
 
   Future<void> showWindow() async {}
 

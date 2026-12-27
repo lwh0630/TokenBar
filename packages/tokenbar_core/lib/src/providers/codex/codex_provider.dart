@@ -103,6 +103,9 @@ class CodexProvider extends UsageProvider {
   /// and model names only). Null when this platform has no local file access, the log
   /// directory does not exist, or anything goes wrong.
   @override
+  bool get hasModelUsage => true;
+
+  @override
   Future<ModelUsageSeries?> fetchModelUsage(
     AccountConfig account,
     FetchContext ctx, {

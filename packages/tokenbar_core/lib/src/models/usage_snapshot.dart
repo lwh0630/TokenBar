@@ -1,5 +1,6 @@
 import 'credits.dart';
 import 'rate_window.dart';
+import 'usage_stats.dart';
 
 /// Result of one fetch for one account. Either carries data or an error.
 class UsageSnapshot {
@@ -13,6 +14,7 @@ class UsageSnapshot {
     this.source,
     this.windows = const [],
     this.credits = const [],
+    this.usageCounters = const [],
     this.extras = const {},
     this.error,
     this.errorHint,
@@ -49,6 +51,11 @@ class UsageSnapshot {
   final List<RateWindow> windows;
   final List<Credits> credits;
 
+  /// Absolute usage counters observed by this fetch (remaining tokens of a
+  /// resource package, per-model request counters, ...). The app stores
+  /// successive readings and derives 今日/本周/累计 usage from their deltas.
+  final List<UsageCounter> usageCounters;
+
   /// Free-form provider facts worth showing (e.g. rate-limit tier).
   final Map<String, String> extras;
   final String? error;
@@ -81,8 +88,14 @@ class UsageSnapshot {
 
   /// For a failed fetch, keeps [previous]'s data (and its timestamp) while
   /// surfacing this error, so a transient failure does not blank the UI.
+  /// Usage counters count as data here too: losing the previous reading would
+  /// create a gap in the locally accumulated usage history.
   UsageSnapshot retainingDataFrom(UsageSnapshot? previous) {
-    if (!hasError || previous == null || !previous.hasData) return this;
+    if (!hasError ||
+        previous == null ||
+        (!previous.hasData && previous.usageCounters.isEmpty)) {
+      return this;
+    }
     return UsageSnapshot(
       accountId: accountId,
       providerId: providerId,
@@ -93,6 +106,7 @@ class UsageSnapshot {
       source: previous.source,
       windows: previous.windows,
       credits: previous.credits,
+      usageCounters: previous.usageCounters,
       extras: previous.extras,
       error: error,
       errorHint: errorHint,
@@ -100,7 +114,13 @@ class UsageSnapshot {
     );
   }
 
-  UsageSnapshot copyWith({String? accountLabel, String? origin, String? email, String? plan}) =>
+  UsageSnapshot copyWith({
+    String? accountLabel,
+    String? origin,
+    String? email,
+    String? plan,
+    List<UsageCounter>? usageCounters,
+  }) =>
       UsageSnapshot(
         accountId: accountId,
         providerId: providerId,
@@ -111,6 +131,7 @@ class UsageSnapshot {
         source: source,
         windows: windows,
         credits: credits,
+        usageCounters: usageCounters ?? this.usageCounters,
         extras: extras,
         error: error,
         errorHint: errorHint,
@@ -127,6 +148,7 @@ class UsageSnapshot {
     if (source != null) 'source': source,
     'windows': windows.map((w) => w.toJson()).toList(),
     if (credits.isNotEmpty) 'credits': credits.map((c) => c.toJson()).toList(),
+    if (usageCounters.isNotEmpty) 'usageCounters': usageCounters.map((c) => c.toJson()).toList(),
     if (extras.isNotEmpty) 'extras': extras,
     if (error != null) 'error': error,
     if (errorHint != null) 'errorHint': errorHint,
@@ -146,6 +168,9 @@ class UsageSnapshot {
         .toList(),
     credits: ((json['credits'] as List?) ?? const [])
         .map((e) => Credits.fromJson((e as Map).cast<String, Object?>()))
+        .toList(),
+    usageCounters: ((json['usageCounters'] as List?) ?? const [])
+        .map((e) => UsageCounter.fromJson((e as Map).cast<String, Object?>()))
         .toList(),
     extras: ((json['extras'] as Map?) ?? const {}).map(
       (k, v) => MapEntry(k.toString(), v.toString()),

@@ -111,6 +111,7 @@
   "windowOpusWeekly": "Opus 每周",
   "windowSonnetWeekly": "Sonnet 每周",
   "unlimited": "无限",
+  "tokenUnit": "tokens",
   "creditsBalance": "Credits 余额",
   "creditsSpendLimit": "月度 Credits 上限",
   "extraUsage": "额外用量",
@@ -250,6 +251,9 @@
   "trayDisplay": "托盘显示",
   "trayDisplayHint": "托盘图标（以及 macOS 菜单栏文字）显示哪个账户的剩余额度。",
   "trayDisplayAuto": "自动（最紧张的账户）",
+  "floatingWidget": "桌面悬浮窗",
+  "floatingWidgetHint": "在屏幕边缘显示一个小把手：鼠标悬停展开额度详情，按住可拖到桌面任意位置，松手时靠近屏幕边缘会自动吸附收起。",
+  "floatingHide": "隐藏悬浮窗",
   "sectionAbout": "关于",
   "updateChecking": "正在检查…",
   "upToDate": "已是最新版本",
@@ -456,5 +460,18 @@
   "widgetUpdatedAt": "{time} 更新",
   "@widgetUpdatedAt": {
     "placeholders": { "time": { "type": "String" } }
-  }
+  },
+
+  "usageStatsTitle": "用量统计",
+  "usageToday": "今日",
+  "usageWeek": "本周",
+  "usageTotal": "累计",
+  "usageCountUnit": "计数",
+  "usageSince": "自 {date} 起",
+  "@usageSince": {
+    "placeholders": { "date": { "type": "String" } }
+  },
+  "usageTrackingNote": "自本地首次快照起累计，更早的用量无法获取",
+  "usageNoTokenStats": "无 token 用量统计（未获取到绝对计数或分模型数据）",
+  "labelInterval": "区间"
 }
