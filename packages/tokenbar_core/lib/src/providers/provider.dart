@@ -135,6 +135,10 @@ abstract class UsageProvider {
     required DateTime to,
   }) async => null;
 
+  /// Whether this source reports per-model usage at all ([fetchModelUsage] can
+  /// produce data). Sources without it have no per-model 今日/本周/累计 lanes.
+  bool get hasModelUsage => false;
+
   Future<UsageSnapshot> fetchSafely(AccountConfig account, FetchContext ctx) async {
     try {
       final snapshot = await fetch(account, ctx);

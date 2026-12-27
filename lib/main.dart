@@ -17,6 +17,7 @@ import 'services/history_store.dart';
 import 'services/home_widget_bridge.dart';
 import 'services/notifier.dart';
 import 'services/persistence.dart';
+import 'services/usage_stats_store.dart';
 import 'state/app_controller.dart';
 import 'state/settings.dart';
 import 'state/update_controller.dart';
@@ -45,6 +46,9 @@ Future<void> main(List<String> args) async {
     historyStore: demoData == null
         ? await HistoryStore.open()
         : HistoryStore.demo(demoData.history),
+    usageStatsStore: demoData == null
+        ? await UsageStatsStore.open()
+        : UsageStatsStore.inMemory(),
     desktop: desktop,
     notifier: notifier,
     homeWidget: homeWidget,

@@ -1802,6 +1802,60 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{time} 更新'**
   String widgetUpdatedAt(String time);
+
+  /// No description provided for @usageStatsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用量统计'**
+  String get usageStatsTitle;
+
+  /// No description provided for @usageToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日'**
+  String get usageToday;
+
+  /// No description provided for @usageWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周'**
+  String get usageWeek;
+
+  /// No description provided for @usageTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计'**
+  String get usageTotal;
+
+  /// No description provided for @usageCountUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'计数'**
+  String get usageCountUnit;
+
+  /// No description provided for @usageSince.
+  ///
+  /// In zh, this message translates to:
+  /// **'自 {date} 起'**
+  String usageSince(String date);
+
+  /// No description provided for @usageTrackingNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'自本地首次快照起累计，更早的用量无法获取'**
+  String get usageTrackingNote;
+
+  /// No description provided for @usageNoTokenStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'无 token 用量统计（未获取到绝对计数或分模型数据）'**
+  String get usageNoTokenStats;
+
+  /// No description provided for @labelInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'区间'**
+  String get labelInterval;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

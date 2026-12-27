@@ -301,5 +301,15 @@
   "lowQuotaBodyWithReset": "{remaining} left, resets in {countdown}",
   "notificationChannelName": "Quota alerts",
   "notificationChannelDescription": "Low-quota and reset alerts",
-  "widgetUpdatedAt": "Updated {time}"
+  "widgetUpdatedAt": "Updated {time}",
+
+  "usageStatsTitle": "Usage stats",
+  "usageToday": "Today",
+  "usageWeek": "This week",
+  "usageTotal": "All time",
+  "usageCountUnit": "count",
+  "usageSince": "Since {date}",
+  "usageTrackingNote": "Counted since the first local snapshot; earlier usage is unknowable",
+  "usageNoTokenStats": "No token usage stats (no absolute counters or per-model data available)",
+  "labelInterval": "Interval"
 }

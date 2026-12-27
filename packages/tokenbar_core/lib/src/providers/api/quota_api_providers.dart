@@ -4,6 +4,7 @@ import '../../models/account.dart';
 import '../../models/credits.dart';
 import '../../models/rate_window.dart';
 import '../../models/usage_snapshot.dart';
+import '../../models/usage_stats.dart';
 import '../../util/json_utils.dart';
 import '../common.dart';
 import '../fields.dart';
@@ -185,6 +186,7 @@ class ZaiProvider extends UsageProvider {
           source: snap.source,
           windows: snap.windows,
           credits: [...snap.credits, balance.credits],
+          usageCounters: snap.usageCounters,
           extras: {...snap.extras, ...balance.extras},
         );
       }
@@ -198,6 +200,7 @@ class ZaiProvider extends UsageProvider {
           source: snap.source,
           windows: snap.windows,
           credits: [...snap.credits, ...packages.credits],
+          usageCounters: [...snap.usageCounters, ...packages.counters],
           extras: {...snap.extras, ...packages.extras},
         );
       }
@@ -229,10 +232,8 @@ class ZaiProvider extends UsageProvider {
   }
 
   /// Best-effort and CN-only: a failed package lookup must never break the quota.
-  Future<({List<Credits> credits, Map<String, String> extras})?> _fetchPackages(
-    FetchContext ctx,
-    String key,
-  ) async {
+  Future<({List<Credits> credits, List<UsageCounter> counters, Map<String, String> extras})?>
+  _fetchPackages(FetchContext ctx, String key) async {
     try {
       final result = await sendRequest(
         ctx,
@@ -255,6 +256,20 @@ class ZaiProvider extends UsageProvider {
               balance: p.total > 0 ? null : p.remaining,
               unit: 'tokens',
               resetsAt: p.expiresAt,
+            ),
+        ],
+        // The package balance is an absolute remaining token count, so successive
+        // readings give exact 今日/本周/累计 usage (from the first stored snapshot on).
+        counters: [
+          for (final p in packages)
+            UsageCounter(
+              key: 'zai-pkg-${p.id}',
+              label: p.model == null || p.name.contains(p.model!)
+                  ? p.name
+                  : '${p.name} · ${p.model}',
+              kind: UsageCounterKind.remaining,
+              value: p.remaining,
+              unit: 'tokens',
             ),
         ],
         extras: {

@@ -33,6 +33,7 @@ String _coreLabel(AppLocalizations l, String text) {
     'Daily' || '每日' => l.labelDaily,
     'Today' || '今日' => l.labelToday,
     'This month' || '本月' => l.labelThisMonth,
+    'Interval' || '区间' => l.labelInterval,
     '额度' => l.labelQuota,
     _ => null,
   };
@@ -44,11 +45,15 @@ String _coreLabel(AppLocalizations l, String text) {
       .replaceAll('每月', l.labelMonthly)
       .replaceAll('Daily', l.labelDaily)
       .replaceAll('每日', l.labelDaily)
+      .replaceAll('区间', l.labelInterval)
       .replaceAll('5 小时', l.labelFiveHour);
   out = out.replaceAllMapped(RegExp(r'(\d+)-hour'), (m) => l.labelHours(int.parse(m[1]!)));
   out = out.replaceAllMapped(RegExp(r'(\d+)-day'), (m) => l.labelDays(int.parse(m[1]!)));
   return out;
 }
+
+/// Usage-statistics lane labels (Chinese in core) translated like window labels.
+String usageLaneLabel(AppLocalizations l, String text) => _coreLabel(l, text);
 
 String creditsLabel(AppLocalizations l, Credits c) => switch (c.id) {
   'codex-credits' => l.creditsBalance,
